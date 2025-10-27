@@ -4,22 +4,19 @@ from app.services.supabase_client import supabase
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
-@router.get("/")
-def get_users():
-    """전체 유저 목록 조회"""
-    response = supabase.table("users").select("*").execute()
-    if not response.data:
-        raise HTTPException(status_code=404, detail="No users found")
-    return response.data
+@router.post("/signup")
+def signup_user(user: dict):
+    """
+    회원가입: 사용자 정보 + 보유 종목 + 관심 업종 저장
+    """
+    try:
+        res = supabase.table("users").insert({
+            "name": user.get("name"),
+            "email": user.get("email"),
+            "holdings": user.get("holdings", []),
+            "interests": user.get("interests", []),
+        }).execute()
 
-@router.post("/")
-def create_user(user: dict):
-    """새 유저 추가"""
-    response = supabase.table("users").insert(user).execute()
-    return {"message": "User created successfully", "data": response.data}
-
-@router.delete("/{user_id}")
-def delete_user(user_id: str):
-    """유저 삭제"""
-    response = supabase.table("users").delete().eq("id", user_id).execute()
-    return {"message": f"User {user_id} deleted", "data": response.data}
+        return {"status": "success", "data": res.data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
